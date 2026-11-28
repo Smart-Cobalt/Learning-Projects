@@ -44,6 +44,44 @@ def undo():
         textBox.edit_undo()
     except:
         print('It looks like there\'s nothing to undo.')
+def closing():
+    window.destroy()
+    options()
+def edit():
+    global fileName, window, textBox
+    try:
+        window.destroy()
+    except:
+        pass
+    window = tk.Tk()
+    window.protocol("WM_DELETE_WINDOW", closing)
+    window.withdraw()
+    fileName = filedialog.askopenfilename(
+        title = "Select a file to edit",
+        filetypes=[("All Files", "*.*"), ("Text Files", "*.txt"), ("Python Files", "*.py"), ("HTML Files", "*.html")]
+    )
+    with open(fileName, 'r') as file:
+        oldContent = file.read()
+    window.deiconify()
+    window.bind("<Control-s>", lambda event: saveFile())
+    window.bind("<Control-z>", lambda event: undo())
+    saveButton = tk.Button(window, text="Save",command=saveFile)
+    saveButton.pack(side="left", anchor = 'ne')
+    undoButton = tk.Button(window, text="Undo", command = undo)
+    undoButton.pack(side="left", anchor = 'ne')
+    encryptButton = tk.Button(window, text='Encrypt', command = encryption)
+    encryptButton.pack(side='left', anchor = 'ne')
+    decryptButton = tk.Button(window, text='Decrypt', command = decryption)
+    decryptButton.pack(side='left', anchor = 'ne')
+    openButton = tk.Button(window, text='Open', command = edit)
+    openButton.pack(side='left', anchor = 'ne')
+    window.title(f"PyPad - open: {fileName}")
+    window.geometry("600x400")
+    textBox = tk.Text(window, undo = True)
+    textBox.insert('1.0',oldContent)
+    textBox.pack(expand=True, fill="both")
+    window.mainloop()
+
 def options():
     global fileName, window, textBox
     option = input('New, or edit, or exit:  ').strip().lower()
@@ -61,6 +99,7 @@ def options():
         except FileNotFoundError:
             pass
         window = tk.Tk()
+        window.protocol("WM_DELETE_WINDOW", closing)
         window.bind("<Control-s>", lambda event: saveFile())
         window.bind("<Control-z>", lambda event: undo())
         saveButton = tk.Button(window, text="Save",command=saveFile)
@@ -71,48 +110,21 @@ def options():
         encryptButton.pack(side='left', anchor = 'ne')
         decryptButton = tk.Button(window, text='Decrypt', command = decryption)
         decryptButton.pack(side='left', anchor = 'ne')
+        openButton = tk.Button(window, text='Open', command = edit)
+        openButton.pack(side='left', anchor = 'ne')
         window.title(f"PyPad - open: {fileName}")
         window.geometry("600x400")
         textBox = tk.Text(window, undo=True)
         textBox.pack(expand=True, fill="both")
         window.mainloop()
-        options()
     elif option == 'edit':
-        fileName = input('Add filename with extension (supports html, python, ect):  ')
-        if "." not in fileName:
-            print('Please use a valid extension')
-            fileName = input('Add filename with extension (supports html, python, ect):  ')
-        print(f"Opening {fileName}:")
-        try:
-            with open(fileName, 'r') as file:
-                oldContent = file.read()
-        except FileNotFoundError:
-            print('File Does not Exist.')
-            options()
-        except:
-            print('An error occured. It cannot  be fixed without changing the code.')
-        window = tk.Tk()
-        window.bind("<Control-s>", lambda event: saveFile())
-        window.bind("<Control-z>", lambda event: undo())
-        saveButton = tk.Button(window, text="Save",command=saveFile)
-        saveButton.pack(side="left", anchor = 'ne')
-        undoButton = tk.Button(window, text="Undo", command = undo)
-        undoButton.pack(side="left", anchor = 'ne')
-        encryptButton = tk.Button(window, text='Encrypt', command = encryption)
-        encryptButton.pack(side='left', anchor = 'ne')
-        decryptButton = tk.Button(window, text='Decrypt', command = decryption)
-        decryptButton.pack(side='left', anchor = 'ne')
-        window.title(f"PyPad - open: {fileName}")
-        window.geometry("600x400")
-        textBox = tk.Text(window, undo = True)
-        textBox.insert('1.0',oldContent)
-        textBox.pack(expand=True, fill="both")
-        window.mainloop()
+        edit()
         options()
     elif option == 'exit':
         sys.exit()
 
     else: 
         print('Invalid Option.')
+        options()
 print('Welcome to PyPad!')
 options()
