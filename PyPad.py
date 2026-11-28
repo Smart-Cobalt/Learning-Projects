@@ -1,5 +1,39 @@
 import sys
 import tkinter as tk
+import secrets
+import os
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from tkinter import filedialog
+def encryption():
+    confirmation = input("Are you sure you want to encrypt? Y/N:  ").strip().lower()
+    if confirmation == 'y':
+        hexKey = secrets.token_hex(32)
+        print("Here is the key, DON'T lose it (it's also copied to your clipboard): ", hexKey)
+        window.clipboard_clear()
+        window.clipboard_append(hexKey)
+        nonce = os.urandom(12)
+        textToEncrypt = textBox.get("1.0", "end-1c").encode("utf-8")
+        cipher = AESGCM(bytes.fromhex(hexKey))
+        encryptedText = (
+            nonce + cipher.encrypt(nonce, textToEncrypt, None)
+        ).hex()
+        textBox.delete("1.0", "end")
+        textBox.insert("1.0", encryptedText)
+    elif confirmation == 'n':
+        print('Encryption stopped')
+    else:
+        print('Invalid option, encryption stopped.')
+def decryption():
+    try:
+        key = input("Paste your hex key from encryption:   ").strip()
+        textToDecrypt = textBox.get("1.0","end-1c").encode('utf-8')
+        raw = bytes.fromhex(textToDecrypt)
+        cipher = AESGCM(bytes.fromhex(key))
+        decryptedText = cipher.decrypt(raw[:12], raw[12:], None).decode("utf-8")
+        textBox.delete("1.0", "end")
+        textBox.insert("1.0", decryptedText)
+    except:
+        print('Something went wrong.')
 def saveFile():
     contents = textBox.get("1.0", "end-1c")
     with open(fileName, 'w') as file:
@@ -11,10 +45,9 @@ def undo():
     except:
         print('It looks like there\'s nothing to undo.')
 def options():
-    print('Welcome to PyPad!')
+    global fileName, window, textBox
     option = input('New, or edit, or exit:  ').strip().lower()
     if option == 'new':
-        global fileName
         fileName = input('Add filename with extension (supports html, python, ect):  ')
         if "." not in fileName:
                 print('Please use a valid extension')
@@ -27,14 +60,17 @@ def options():
                 return
         except FileNotFoundError:
             pass
-        global window
-        global textBox
         window = tk.Tk()
         window.bind("<Control-s>", lambda event: saveFile())
+        window.bind("<Control-z>", lambda event: undo())
         saveButton = tk.Button(window, text="Save",command=saveFile)
         saveButton.pack(side="left", anchor = 'ne')
         undoButton = tk.Button(window, text="Undo", command = undo)
         undoButton.pack(side="left", anchor = 'ne')
+        encryptButton = tk.Button(window, text='Encrypt', command = encryption)
+        encryptButton.pack(side='left', anchor = 'ne')
+        decryptButton = tk.Button(window, text='Decrypt', command = decryption)
+        decryptButton.pack(side='left', anchor = 'ne')
         window.title(f"PyPad - open: {fileName}")
         window.geometry("600x400")
         textBox = tk.Text(window, undo=True)
@@ -57,10 +93,15 @@ def options():
             print('An error occured. It cannot  be fixed without changing the code.')
         window = tk.Tk()
         window.bind("<Control-s>", lambda event: saveFile())
+        window.bind("<Control-z>", lambda event: undo())
         saveButton = tk.Button(window, text="Save",command=saveFile)
         saveButton.pack(side="left", anchor = 'ne')
         undoButton = tk.Button(window, text="Undo", command = undo)
         undoButton.pack(side="left", anchor = 'ne')
+        encryptButton = tk.Button(window, text='Encrypt', command = encryption)
+        encryptButton.pack(side='left', anchor = 'ne')
+        decryptButton = tk.Button(window, text='Decrypt', command = decryption)
+        decryptButton.pack(side='left', anchor = 'ne')
         window.title(f"PyPad - open: {fileName}")
         window.geometry("600x400")
         textBox = tk.Text(window, undo = True)
@@ -70,6 +111,8 @@ def options():
         options()
     elif option == 'exit':
         sys.exit()
+
     else: 
         print('Invalid Option.')
+print('Welcome to PyPad!')
 options()
